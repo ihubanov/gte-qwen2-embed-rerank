@@ -24,4 +24,5 @@ against the live endpoint gates any cutover.
 
 ## Build
 CI (`.github/workflows/build.yml`) → `ghcr.io/ihubanov/gte-qwen2-embed-rerank:v1`.
-`GHCR_PAT` secret needs read:packages (private base pull) + write:packages (push).
+Two logins: `GHCR_READ_PAT` secret (read:packages) pulls the private base; `GITHUB_TOKEN`
+pushes the result. The built image package stays private even though the repo is public.
