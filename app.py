@@ -40,7 +40,16 @@ async def _startup():
     tok = AutoTokenizer.from_pretrained(RERANK_MODEL_PATH)
     model = AutoModelForSequenceClassification.from_pretrained(RERANK_MODEL_PATH, torch_dtype=dtype)
     model = model.to(RERANK_DEVICE).eval()
-    _state["tok"], _state["model"], _state["ready"] = tok, model, True
+    _state["tok"], _state["model"] = tok, model
+    # Warm the CUDA kernels BEFORE reporting ready, so the first real /rerank call is fast
+    # (SAGE's rerank timeout is ~2s; a cold first forward can take many seconds).
+    try:
+        for _ in range(2):
+            _score("warmup query", ["warmup candidate one", "warmup candidate two", "warmup candidate three"])
+        print("[app] reranker warmup done", flush=True)
+    except Exception as e:
+        print(f"[app] reranker warmup failed (non-fatal): {e}", flush=True)
+    _state["ready"] = True
     print(f"[app] reranker loaded: {RERANK_MODEL_PATH} dtype={RERANK_DTYPE} device={RERANK_DEVICE}", flush=True)
 
 
